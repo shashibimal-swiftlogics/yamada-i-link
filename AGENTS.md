@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Genesis ONE governance (YIL)
+
+Before coding work: read `governance/PDC-YIL.md`, `governance/DOCUMENT-INDEX.md`, and the DOC-03 mirror cited there (`governance/GENESIS_ONE_DOC03_v1.4.4.md`). Agent instruction registry: `governance/agents/INSTRUCTION-REGISTRY.md`. Do not claim Gate A/B or APPROVED.

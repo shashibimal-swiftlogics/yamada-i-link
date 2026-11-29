@@ -2,6 +2,15 @@
 
 Japanese Next.js application with 5 fictional stores and 100 fictional products. Demo PIN: **1234**. Login is a demo selector, not secure authentication. Orders are saved only in this browser's localStorage; all demo users can access the mock HQ view. Do not enter personal or production data. No Supabase network calls are made.
 
+## Governance (DOC-03)
+
+Sample-repo development follows **GENESIS ONE DOC-03 v1.4.4** via the Project Development Charter:
+
+- Charter: [`governance/PDC-YIL.md`](governance/PDC-YIL.md)
+- Constitution mirror + index: [`governance/`](governance/)
+
+Scope is this **fictional sample** only. Gate A / Gate B human EMP-SIGN approvals are still required. DOC-03 and the PDC are **PENDING_R0_EMP_SIGN**; Yamada employer production access is **not** authorised by this adoption.
+
 ## Run
 
 Node 20.9+; `pnpm install --frozen-lockfile`, `pnpm dev`, then open http://localhost:3000. `pnpm test` runs order validation tests; `pnpm build` creates a production build; `pnpm start` serves it.
