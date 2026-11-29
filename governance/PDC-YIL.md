@@ -35,26 +35,40 @@ adoption_trace_id: TR-20261129-1948-YIL-0001
 | Yamada employer scope | **PENDING** per DOC-03 §5. This adoption is for the sample repo only. Include Yamada employer work only after R0 confirms scope, written employer authorisation, and applicable project restrictions are recorded. |
 | Data classification | Fictional stores/products/orders only. Do not enter personal or production data. |
 | Remote Supabase | Target ref noted in README (`ankykvukgihcehzmgowe`); migration authored under `supabase/migrations/`, **not applied**. No remote inspection or change in this adoption. |
-| Deploy posture | `vercel.json` disables automatic Git deploys for most branches; do not change protection or deploy without human approval. |
+| Deploy posture | `vercel.json` intends to disable automatic Git deploys for most branches (**PARTIAL / UNVERIFIED** — see §8); do not change protection or deploy without human approval. |
 
 ---
 
-## 2. Role appointments (placeholders)
+## 2. Role appointments
 
-Per DOC-03 §2 and §5. Platforms are replaceable; seats require recorded appointment.
+Per DOC-03 §2 and §5. Platforms are replaceable; seats require recorded appointment. An R0-stated seat appointment is **not** EMP-SIGN on this whole PDC, Gate A, or Gate B.
 
 | Seat | Appointment | Status |
 | --- | --- | --- |
 | Business / project owner (R0) | PENDING_R0_RECORD | REQUIRED |
 | Chief CTO | PENDING_APPOINTMENT | REQUIRED |
 | Planning council | PENDING_APPOINTMENT | REQUIRED |
-| Development CTO | PENDING_APPOINTMENT | **REQUIRED** / pending R0 |
-| Deputy CTO | PENDING_APPOINTMENT | **REQUIRED** / pending R0 |
-| Assistant CTO pool | Cursor (and other registered builders when appointed) | Pool placeholder — not a privilege grant |
+| Development CTO (primary) | Claude Code CTO — PENDING formal register row | **REQUIRED** / pending full PDC EMP-SIGN |
+| Deputy CTO / Delegator (primary) | Claude Code — PENDING formal register row | **REQUIRED** / pending full PDC EMP-SIGN |
+| **Delegation CTO for Cursor** | **Cursor** — R0-stated 2026-11-29 JST | **R0-STATED** (this Project / Cursor seat) |
+| **Backup Deputy CTO (DCTO)** | **Cursor** — R0-stated 2026-11-29 JST | **R0-STATED** (backup only) |
+| Assistant CTO pool | Other registered builders when appointed | Pool — not a privilege grant by itself |
 | Independent QA / reviewer | PENDING_APPOINTMENT (must differ from implementer) | REQUIRED |
 | Named merge delegate (optional) | PENDING_APPOINTMENT | Optional |
 
-Agent titles alone never grant privileges (DOC-03 §10.5). See [agents/](./agents/) for instruction registry and permission-record stubs (DOC-03 §22.6).
+### 2.1 Cursor seat chain (R0-stated 2026-11-29 JST)
+
+| Field | Record |
+| --- | --- |
+| Platform / seat | Cursor (this Project) |
+| Roles | Delegation CTO for Cursor; backup Deputy CTO (DCTO) |
+| Chain | Works under handoff **after Claude Code CTO**; acts as **assistant to the Deputy CTO / Delegator of Claude Code** |
+| Grantor | R0-stated appointment (dated 2026-11-29 JST) |
+| Does **not** grant | Whole-PDC EMP-SIGN; Gate A; Gate B; merge/deploy; secrets; migrations; Yamada employer scope |
+| Yamada employer scope | Remains **PENDING** (DOC-03 §5) |
+| Permission record | [agents/PERMISSION-RECORD-CURSOR.md](./agents/PERMISSION-RECORD-CURSOR.md) |
+
+Agent titles alone never grant privileges (DOC-03 §10.5). See [agents/](./agents/) for instruction registry and permission records (DOC-03 §22.6).
 
 ---
 
@@ -91,7 +105,7 @@ Modes per DOC-03 §3. Touching a FORTRESS path in a lower mode blocks until recl
 | Tool / surface | Status |
 | --- | --- |
 | GitHub (`shashibimal-swiftlogics/yamada-i-link`) | Approved for sample repo work |
-| Cursor (Assistant CTO pool) | Draft/implement on feature branches; no merge/deploy/secret apply |
+| Cursor (Delegation CTO; backup DCTO — R0-stated 2026-11-29 JST) | Draft/implement on feature branches under Claude Code CTO handoff; no merge/deploy/secret apply |
 | Node 20.9+ / pnpm | Local build and test |
 | Next.js (repo-pinned version) | Application framework |
 | Vercel | Hosting target; auto-deploy mostly disabled; human-controlled |
@@ -141,8 +155,8 @@ DoR / DoD: DOC-03 §7 — cite, do not compress.
 | Secret scanning in CI | **GAP / UNVERIFIED** | Platform scanning not confirmed |
 | PR template with slice / Trace-ID / Gate A | **GAP** | No `.github/pull_request_template.md` |
 | Required status checks | **UNVERIFIED / GAP** | Not confirmed on hosting plan |
-| Agents cannot merge or deploy | **PARTIAL (policy)** | This PDC + vercel git disable; credential least-privilege **UNVERIFIED** |
-| `vercel.json` deploy disable | **LIVE (config)** | File present; do not weaken without human approval |
+| Agents cannot merge or deploy | **PARTIAL (policy)** | This PDC + intended vercel git disable; credential least-privilege **UNVERIFIED** |
+| `vercel.json` deploy disable | **PARTIAL / UNVERIFIED** | File present with `deploymentEnabled` mostly false; PR #3 still received an unexpected Vercel preview Ready (2026-11-29). Do not weaken config without human approval; confirm dashboard vs `vercel.json` before treating as enforced |
 
 Without these controls, rules are text only (DOC-03 §12.1). Do not claim operational readiness.
 
@@ -181,9 +195,10 @@ Quick-start steps: DOC-03 §21.
 1. DOC-03 v1.4.4 ratification (master document).
 2. This PDC (`PDC-YIL.md`) adoption / effective date.
 3. Yamada employer scope decision and any written employer authorisation (DOC-03 §5).
-4. Development CTO and Deputy CTO appointments (and Chief CTO / council if not yet recorded).
+4. Formal Development CTO / primary Deputy CTO register rows (Claude Code) and Chief CTO / council if not yet recorded. Cursor Delegation CTO + backup DCTO is **R0-stated** (2026-11-29 JST) but does **not** close whole-PDC EMP-SIGN.
 5. Gate A / Gate B for any subsequent implementation or release candidate (none claimed here).
 6. Any change that applies migrations, secrets, production deploy, or vercel protection.
+7. Verification / remediation of Vercel auto-deploy vs `vercel.json` (observed preview on PR #3).
 
 ---
 
