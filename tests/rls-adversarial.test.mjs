@@ -85,6 +85,26 @@ test('sqlGrantsClientWrites catches mid-line and ALTER DEFAULT PRIVILEGES write 
   assert.equal(migrationPolicyInvariants(inlinePolluted).find((r) => r.name === 'no_insert_grant').ok, false);
 });
 
+test('sqlGrantsClientWrites does not hide write grants after revoke text in comments', () => {
+  assert.equal(
+    sqlGrantsClientWrites('/* revoke */ grant insert on table yil_sample.orders to authenticated;'),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('-- do not revoke blindly\ngrant insert on table yil_sample.orders to authenticated;'),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('/* revoke all from anon */ grant all on all tables in schema yil_sample to authenticated;'),
+    true,
+  );
+  // Real REVOKE GRANT OPTION FOR remains a non-grant.
+  assert.equal(
+    sqlGrantsClientWrites('revoke grant option for insert on table yil_sample.orders from authenticated;'),
+    false,
+  );
+});
+
 test('anon cannot use schema; clients cannot mutate any table', () => {
   assert.equal(canUseSchema(anon), false);
   assert.equal(visibleFor(anon, { stores, orders, items }).visibleOrderIds.length, 0);
