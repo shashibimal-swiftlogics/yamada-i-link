@@ -105,6 +105,31 @@ test('sqlGrantsClientWrites does not hide write grants after revoke text in comm
   );
 });
 
+test('quote-safe comment strip keeps write grants that naive /* */ or -- strippers would eat', () => {
+  // Line comment contains `/*`; must NOT swallow the next-line GRANT through a later `*/`.
+  assert.equal(
+    sqlGrantsClientWrites('-- hide /*\ngrant insert on table yil_sample.orders to authenticated;\n*/ select 1;'),
+    true,
+  );
+  // Quoted comment markers must not start comments.
+  assert.equal(
+    sqlGrantsClientWrites("select '-- /*'; grant insert on table yil_sample.orders to authenticated;"),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('select \'/* not a comment\'; grant update on table yil_sample.orders to authenticated;'),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('select $$ -- /* $$; grant delete on table yil_sample.orders to authenticated;'),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('select "col--x"; grant all on all tables in schema yil_sample to authenticated;'),
+    true,
+  );
+});
+
 test('anon cannot use schema; clients cannot mutate any table', () => {
   assert.equal(canUseSchema(anon), false);
   assert.equal(visibleFor(anon, { stores, orders, items }).visibleOrderIds.length, 0);
