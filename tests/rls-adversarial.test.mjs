@@ -8,6 +8,7 @@ import {
   canClientMutate,
   canUseSchema,
   migrationPolicyInvariants,
+  sqlGrantsClientWrites,
   visibleFor,
 } from '../lib/rls-policy-model.mjs';
 
@@ -45,6 +46,18 @@ const anon = { authenticated: false, membership: null };
 test('migration SQL keeps SELECT-only RLS posture (offline invariant scan)', () => {
   const results = migrationPolicyInvariants(migrationSql);
   for (const r of results) assert.equal(r.ok, true, r.name);
+  assert.equal(sqlGrantsClientWrites(migrationSql), false);
+});
+
+test('sqlGrantsClientWrites catches GRANT ALL and multi-privilege write grants', () => {
+  assert.equal(sqlGrantsClientWrites('grant select on all tables in schema yil_sample to authenticated;'), false);
+  assert.equal(sqlGrantsClientWrites('grant usage on schema yil_sample to authenticated;'), false);
+  assert.equal(sqlGrantsClientWrites('revoke all on schema yil_sample from public, anon;'), false);
+  assert.equal(sqlGrantsClientWrites('grant all on all tables in schema yil_sample to authenticated;'), true);
+  assert.equal(sqlGrantsClientWrites('grant select, insert on table yil_sample.orders to authenticated;'), true);
+  assert.equal(sqlGrantsClientWrites('GRANT UPDATE, DELETE ON yil_sample.orders TO authenticated;'), true);
+  const polluted = migrationSql + '\ngrant all on all tables in schema yil_sample to authenticated;\n';
+  assert.equal(migrationPolicyInvariants(polluted).find((r) => r.name === 'no_insert_grant').ok, false);
 });
 
 test('anon cannot use schema; clients cannot mutate any table', () => {

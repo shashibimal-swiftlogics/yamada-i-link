@@ -33,3 +33,17 @@ test('client-supplied totals are ignored because createOrder recomputes', () => 
   assert.equal(result.order.total, result.order.lines[0].price * 1);
   assert.equal(result.order.status, '受付済み');
 });
+
+test('submitSampleOrderStub rejects notes over 200 chars (matches draft RPC)', () => {
+  assert.throws(
+    () => submitSampleOrderStub(storeAuth, { storeId: 'S001', cart: { P001: 1 }, note: 'あ'.repeat(201) }),
+    /200/,
+  );
+  const ok = submitSampleOrderStub(storeAuth, {
+    storeId: 'S001',
+    cart: { P001: 1 },
+    note: 'あ'.repeat(200),
+    orderId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  });
+  assert.equal(ok.order.note.length, 200);
+});
