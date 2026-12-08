@@ -14,3 +14,30 @@ test('email sends fixed recipient and three attachments; retries use same idempo
 test('unconfigured endpoint is disabled and never claims to send',async()=>{assert.equal((await GET().json()).enabled,false);const r=await POST(new Request('http://localhost/api/order-email',{method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},body:JSON.stringify({order:order()})}));assert.equal(r.status,503)});
 test('Excel attachment bytes are stable for idempotent retries',async()=>{assert.deepEqual(await orderXlsx(order()),await orderXlsx(order()))});
 test('configured endpoint rejects cross-origin, incorrect access code and malformed orders',async()=>{const keys=['RESEND_API_KEY','ORDER_EMAIL_FROM','ORDER_EMAIL_TO','ORDER_EMAIL_ACCESS_CODE'];const before=Object.fromEntries(keys.map(k=>[k,process.env[k]]));Object.assign(process.env,{RESEND_API_KEY:'test',ORDER_EMAIL_FROM:'demo@example.test',ORDER_EMAIL_TO:'factory@example.test',ORDER_EMAIL_ACCESS_CODE:'test-private-code-long-enough'});try{const request=(origin,body)=>new Request('http://localhost/api/order-email',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});assert.equal((await POST(request('http://untrusted.test',{order:order()}))).status,403);assert.equal((await POST(request('http://localhost',{order:order(),accessCode:'1234'}))).status,401);assert.equal((await POST(request('http://localhost',{order:{},accessCode:process.env.ORDER_EMAIL_ACCESS_CODE}))).status,400)}finally{for(const key of keys){if(before[key]===undefined)delete process.env[key];else process.env[key]=before[key]}}});
+
+test('configured endpoint rejects non-JSON content type and oversized bodies; GET reports enabled',async()=>{
+  const keys=['RESEND_API_KEY','ORDER_EMAIL_FROM','ORDER_EMAIL_TO','ORDER_EMAIL_ACCESS_CODE'];
+  const before=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+  Object.assign(process.env,{RESEND_API_KEY:'test',ORDER_EMAIL_FROM:'demo@example.test',ORDER_EMAIL_TO:'factory@example.test',ORDER_EMAIL_ACCESS_CODE:'test-private-code-long-enough'});
+  const originalFetch=globalThis.fetch;
+  try{
+    assert.equal((await GET().json()).enabled,true);
+    const badType=await POST(new Request('http://localhost/api/order-email',{method:'POST',headers:{origin:'http://localhost','content-type':'text/plain'},body:'x'}));
+    assert.equal(badType.status,415);
+    const huge=await POST(new Request('http://localhost/api/order-email',{method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},body:'{"order":'+'1'.repeat(70000)+'}'}));
+    assert.equal(huge.status,413);
+    globalThis.fetch=async()=>Response.json({id:'mock-accepted-id'});
+    const ok=await POST(new Request('http://localhost/api/order-email',{method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},body:JSON.stringify({order:order(),accessCode:process.env.ORDER_EMAIL_ACCESS_CODE})}));
+    assert.equal(ok.status,200);
+    assert.deepEqual(await ok.json(),{id:'mock-accepted-id',status:'accepted'});
+  }finally{
+    globalThis.fetch=originalFetch;
+    for(const key of keys){if(before[key]===undefined)delete process.env[key];else process.env[key]=before[key]}
+  }
+});
+
+test('emailConfigured stays false when recipient invalid or access code too short',()=>{
+  assert.equal(emailConfigured({RESEND_API_KEY:'k',ORDER_EMAIL_FROM:'a@b.c',ORDER_EMAIL_TO:'not-an-email',ORDER_EMAIL_ACCESS_CODE:'x'.repeat(20)}),false);
+  assert.equal(emailConfigured({RESEND_API_KEY:'k',ORDER_EMAIL_FROM:'a@b.c',ORDER_EMAIL_TO:'ok@example.test',ORDER_EMAIL_ACCESS_CODE:'short'}),false);
+  assert.equal(emailConfigured({RESEND_API_KEY:'k',ORDER_EMAIL_FROM:'a@b.c',ORDER_EMAIL_TO:'ok@example.test',ORDER_EMAIL_ACCESS_CODE:'x'.repeat(20)}),true);
+});

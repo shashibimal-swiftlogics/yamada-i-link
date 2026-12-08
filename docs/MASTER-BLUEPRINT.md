@@ -2,8 +2,8 @@
 
 | 項目 Item | 内容 Value |
 |---|---|
-| 版 Version | **v0.2（ドラフト / DRAFT）** |
-| 日付 Date | 2026-11-04 |
+| 版 Version | **v0.2.1（ドラフト / DRAFT）** |
+| 日付 Date | 2026-12-08 |
 | 対象ブランチ Branch | `feature/ordering-admin-v0.2`（下書きブランチ・未push / draft branch, not pushed） |
 | 状態 Status | テストデータのみ・承認前 / Test data only · not approved |
 | 承認 Approval | 未承認。AIは「承認済み」と記載しない / Not approved. AI never marks anything APPROVED |
@@ -146,7 +146,7 @@ A system for Yamada Udon shops to order the food ingredients and supplies needed
 | FR-PROFILE-02 | 画像はPNG・JPEG・WebPのみ、サイズ上限 / Image types and size limit | ✅ |
 | FR-PICK-01 | 拠点・状態で絞り込み、集計・明細を表示 / Filter, summary and detail | ✅ |
 | FR-PICK-02 | 集計CSV・Excel・Markdown・明細CSV ダウンロード / Summary and detail downloads | ✅ |
-| FR-PICK-03 | 発注ごとの状態変更（受付済み→準備中→出荷済み）/ Per-order status change | ✅ |
+| FR-PICK-03 | 発注ごとの状態変更（受付済み→準備中→出荷済み）/ Per-order status change | ✅ 前進のみ強制 / forward-only enforced (BR-05) |
 | FR-PICK-04 | 発注ごとの出力（Excel・CSV・Markdown・印刷・共有・メール）/ Per-order outputs | ✅ |
 | FR-PICK-05 | 発注一式ZIP（店舗別フォルダ＋index.csv＋README）/ Order bundle ZIP | ✅ |
 | FR-OUT-01 | 店舗画面の発注書出力（Excel・CSV・Markdown・印刷・共有）/ Store-side output | ✅ |
@@ -160,9 +160,9 @@ A system for Yamada Udon shops to order the food ingredients and supplies needed
 | FR-MASTER-03 | エラーがあれば適用不可 / Apply blocked on error | ✅ |
 | FR-MASTER-04 | 1つ前の版へ戻す / One-step rollback | ✅ |
 | FR-MASTER-05 | 管理者が適用したマスタは、同じブラウザの店舗・工場画面に反映される / Applied master is used by the store and factory screens in the same browser | ⚠️ ブラウザ内のみ（メール確認は未反映）browser-local only; email validation does not yet use it |
-| FR-AUTH-01 | 本物の認証（Supabase Auth）/ Real authentication | 📝 |
-| FR-AUTH-02 | サーバー側の役割チェック（店舗は自店舗のみ）/ Server-side role checks | 📝 |
-| FR-DB-01 | DBに発注・明細・マスタを保存 / Persist orders, items and master in DB | 📝 |
+| FR-AUTH-01 | 本物の認証（Supabase Auth）/ Real authentication | 📝 ローカル契約スタブのみ / local contract stub only |
+| FR-AUTH-02 | サーバー側の役割チェック（店舗は自店舗のみ）/ Server-side role checks | 📝 RLS 敵対テスト（純JSモデル）+ SQL下書き / pure-JS RLS model + SQL draft |
+| FR-DB-01 | DBに発注・明細・マスタを保存 / Persist orders, items and master in DB | 📝 原子的発注RPC下書き（未適用）/ atomic order RPC draft (not applied) |
 | FR-API-01 | 読み取り専用API（認証必須）/ Read-only API (auth required) | 📝 提案段階 proposal |
 | FR-MCP-01 | AIからのMCP接続（認証必須・読み取り）/ MCP for AI (auth, read-only) | 📝 提案段階 proposal |
 | FR-SYNC-01 | 端末間の同期 / Cross-device sync | 📝 |
@@ -175,7 +175,7 @@ A system for Yamada Udon shops to order the food ingredients and supplies needed
 |---|---|---|
 | NFR-01 | 日本語UI。金額は円表示（¥、桁区切り）/ Japanese UI, yen with thousands separators | ✅ |
 | NFR-02 | スマホ幅（390px）で横スクロールなし / No horizontal page scroll at 390px | ✅（E2E確認 verified） |
-| NFR-03 | iPad（タッチ操作）で使える。ボタンは十分な大きさ / Usable on iPad with touch-sized buttons | ⚠️ 実機未確認 not verified on device |
+| NFR-03 | iPad（タッチ操作）で使える。ボタンは十分な大きさ / Usable on iPad with touch-sized buttons | ⚠️ 実機未確認；820×1180ビューポート記録あり / not on device; 820×1180 viewport notes |
 | NFR-04 | コンソールエラーなし / No browser console errors | ✅（E2E確認 verified） |
 | NFR-05 | 保存失敗時に画面で通知し、データを壊さない / Storage failures notified, data not corrupted | ✅ |
 | NFR-06 | CSVはExcelで開ける（UTF-8 BOM・CRLF）/ CSV opens in Excel (UTF-8 BOM, CRLF) | ✅ |
@@ -315,7 +315,7 @@ ZIPは画面の絞り込み（拠点・状態）に従う。/ The ZIP follows th
 | BR-02 | 発注には1品目以上が必要。/ At least one item required. |
 | BR-03 | 無効な店舗・商品・拠点は発注・選択できない。/ Inactive shops, products or locations cannot be ordered. |
 | BR-04 | 単価・店舗名・ルートは発注時点の値を保存する（マスタ変更で過去の発注は変わらない）。/ Price, shop name and route are snapshotted. |
-| BR-05 | 状態は `受付済み` → `準備中` → `出荷済み` の順（画面は任意の状態へ変更可・将来は順序を強制）。/ Status order. Screen currently allows any change; enforce order in production. |
+| BR-05 | 状態は `受付済み` → `準備中` → `出荷済み` の順。デモ画面は前進のみ許可（同一状態は可）。/ Status order; demo UI allows forward-only (same status OK). |
 | BR-06 | 連絡事項は200字以内。/ Note ≤200 chars. |
 | BR-07 | 金額は円の整数。税計算は行わない（参考表示）。/ Yen integers. No tax calculation; totals are reference only. |
 | BR-08 | 帳票（CSV・Excel）の先頭が `=` `+` `@` `-` の値は文字として扱う（数式にしない）。/ Report cells starting with `= + @ -` are neutralized. |
@@ -388,6 +388,10 @@ A proposal so AI can read order data. **Not built yet. Build only after approval
 | `lib/storage.mjs` | ブラウザ保存（キーと安全な読み書き）/ Browser storage |
 | `scripts/gen-master.mjs` | 既定マスタを生成 / Generates default master |
 | `scripts/seed.mjs`, `supabase/` | Supabase用の架空データとスキーマ（未適用）/ Fictional seeds and schema (not applied) |
+| `supabase/drafts/` | Auth/原子的発注RPCの**未適用**下書き（Gate A 前）/ Unapplied Auth/order RPC drafts (pre–Gate A) |
+| `lib/rls-policy-model.mjs` | 移行SQLと整合する純JS RLSモデル（ローカル敵対テスト）/ Pure-JS RLS model aligned to migration SQL |
+| `lib/order-rpc-stub.mjs` | 原子的発注RPCの契約スタブ（本番未接続）/ Atomic order RPC contract stub (not wired to production) |
+| `lib/order-status.mjs` | BR-05 状態前進チェック / Forward-only status transitions |
 | `tests/*.test.mjs` | 単体テスト / Unit tests |
 | `08_AI_HANDOVERS/` | 引継ぎ記録 / Handover records |
 | `AGENTS.md` | Next.js 16 の注意事項（既存の文書を参照）/ Next.js 16 guidance (keep as is) |
@@ -398,7 +402,7 @@ A proposal so AI can read order data. **Not built yet. Build only after approval
 
 | 種類 Type | 内容 Content | 現在 Current |
 |---|---|---|
-| 単体テスト Unit | CSV・マスタ検証・出荷集計・店舗情報・発注書・印刷・ZIP / CSV, master, picking, profile, exports, print, bundle | **41 件 通過 / 41 pass** |
+| 単体テスト Unit | CSV・マスタ検証・出荷集計・店舗情報・発注書・印刷・ZIP・RLSモデル・RPCスタブ・状態遷移 / CSV, master, picking, profile, exports, print, bundle, RLS model, RPC stub, status | **更新は本スライスの `pnpm test` 証拠 / see slice test evidence** |
 | ビルド Build | `pnpm build` | ✅ 通過 / pass |
 | E2E（本体）| 店舗発注・マイページ・工場Excel・不正CSVの拒否・正しいCSVの適用・ロールバック・390px・コンソールエラー | **11 / 11 通過** |
 | E2E（発注書ボタン）| 店舗：Excel・CSV・Markdown・印刷・共有の表示と保存；工場：ZIP・店舗ごとのExcel・メール・CSV | **13 / 13 通過** |
@@ -434,9 +438,9 @@ E2Eはローカルの本番サーバーに対して実行する（スクラッ�
 | R-03 | 管理者の変更がメール確認に反映されない。/ Admin changes not used by email validation. | DB化の後にサーバーで同じマスタを参照 | 高 High |
 | R-04 | 送信の永続台帳がない。/ No durable send ledger. | DBに送信記録 | 中 Medium |
 | R-05 | 共有は端末依存。/ Share depends on device. | 実機確認、代替はダウンロード | 中 Medium |
-| R-06 | README が古い（5店舗・Node 20.9+ と記載）。/ README is stale (says 5 shops, Node 20.9+). | 次の版で修正 | 低 Low |
+| R-06 | README が古い（5店舗・Node 20.9+ と記載）。/ README is stale (says 5 shops, Node 20.9+). | ✅ 本スライスで修正 / fixed in this slice | 低 Low |
 | R-07 | 追跡ID方式は暫定。Genesis ONE の正式規則は未確認。/ Trace ID scheme is provisional; Genesis ONE conventions not confirmed. | 規則の承認（§18） | 中 Medium |
-| R-08 | 状態変更の順序を画面で強制していない。/ Status order not enforced on screen. | BR-05 の実装 | 低 Low |
+| R-08 | 状態変更の順序を画面で強制していない。/ Status order not enforced on screen. | ✅ `lib/order-status.mjs` で前進のみ | 低 Low |
 | R-09 | 画像は端末内に保存される（サイズは約250KB上限）。/ Images stored in browser storage. | 本番では保存先を決める | 低 Low |
 | R-10 | Supabase のリモートは未確認・未適用。/ Remote Supabase not inspected or applied. | 承認後に検証環境で確認 | 中 Medium |
 
@@ -502,3 +506,4 @@ E2Eはローカルの本番サーバーに対して実行する（スクラッ�
 |---|---|---|
 | v0.1 | 2026-11-02 | 発注・出荷・マスタの最初のサンプル（G1-YIL-20261102-003）/ First sample with ordering, picking, master |
 | v0.2 | 2026-11-04 | 本設計書を作成。発注書の出力（Excel・CSV・Markdown・印刷・共有・メール）、工場の発注ごとの出力、発注一式ZIP を追加。単体テスト41件、E2E 11＋13件を確認。/ Created this master. Added order outputs, per-order outputs for factory, order bundle ZIP. 41 unit tests, 11+13 E2E checks. |
+| v0.2.1 | 2026-12-08 | サンプル向け：BR-05 状態前進強制、RLS敵対テスト（純JS）、Auth/原子的発注RPCのローカル下書き・スタブ、メール経路テスト強化、README整合、P05 `GENESIS_HANDOFF_V1` 引継ぎ。リモート適用・Gate A/Bなし。/ Sample hardening: BR-05 forward status, pure-JS RLS adversarial tests, local Auth/order RPC draft+stub, stronger email tests, README align, P05 GENESIS_HANDOFF_V1. No remote apply; no Gate A/B. |
