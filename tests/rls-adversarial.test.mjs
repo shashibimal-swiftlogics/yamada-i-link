@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import {
+  assertMembership,
+  canClientMutate,
+  canUseSchema,
+  migrationPolicyInvariants,
+  visibleFor,
+} from '../lib/rls-policy-model.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const migrationSql = readFileSync(join(root, 'supabase/migrations/202610300001_sample.sql'), 'utf8');
+
+const stores = [{ id: 'S001' }, { id: 'S002' }, { id: 'S003' }];
+const orders = [
+  { id: 'o1', storeId: 'S001' },
+  { id: 'o2', storeId: 'S002' },
+];
+const items = [
+  { orderId: 'o1', productId: 'P001', quantity: 2 },
+  { orderId: 'o2', productId: 'P002', quantity: 1 },
+];
+
+const storeA = {
+  authenticated: true,
+  membership: assertMembership({ userId: 'u-a', storeId: 'S001', role: 'store' }),
+};
+const storeB = {
+  authenticated: true,
+  membership: assertMembership({ userId: 'u-b', storeId: 'S002', role: 'store' }),
+};
+const hq = {
+  authenticated: true,
+  membership: assertMembership({ userId: 'u-hq', storeId: null, role: 'hq' }),
+};
+const factory = {
+  authenticated: true,
+  membership: assertMembership({ userId: 'u-f', storeId: null, role: 'factory' }),
+};
+const anon = { authenticated: false, membership: null };
+
+test('migration SQL keeps SELECT-only RLS posture (offline invariant scan)', () => {
+  const results = migrationPolicyInvariants(migrationSql);
+  for (const r of results) assert.equal(r.ok, true, r.name);
+});
+
+test('anon cannot use schema; clients cannot mutate any table', () => {
+  assert.equal(canUseSchema(anon), false);
+  assert.equal(visibleFor(anon, { stores, orders, items }).visibleOrderIds.length, 0);
+  for (const table of ['stores', 'products', 'memberships', 'orders', 'order_items']) {
+    assert.equal(canClientMutate(storeA, table), false);
+    assert.equal(canClientMutate(hq, table), false);
+  }
+});
+
+test('store A sees only S001 orders/items; store B cannot see S001', () => {
+  const a = visibleFor(storeA, { stores, orders, items });
+  const b = visibleFor(storeB, { stores, orders, items });
+  assert.deepEqual(a.visibleStoreIds, ['S001']);
+  assert.deepEqual(a.visibleOrderIds, ['o1']);
+  assert.deepEqual(a.visibleItemKeys, ['o1:P001']);
+  assert.deepEqual(b.visibleStoreIds, ['S002']);
+  assert.deepEqual(b.visibleOrderIds, ['o2']);
+  assert.ok(!b.visibleOrderIds.includes('o1'));
+});
+
+test('hq and factory see all stores and orders', () => {
+  for (const actor of [hq, factory]) {
+    const v = visibleFor(actor, { stores, orders, items });
+    assert.deepEqual(v.visibleStoreIds, ['S001', 'S002', 'S003']);
+    assert.deepEqual(v.visibleOrderIds, ['o1', 'o2']);
+    assert.equal(v.visibleItemKeys.length, 2);
+  }
+});
+
+test('store membership without store_id is rejected by model', () => {
+  assert.throws(() => assertMembership({ userId: 'u', storeId: null, role: 'store' }));
+});

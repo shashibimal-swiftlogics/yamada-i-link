@@ -2,8 +2,9 @@
 import {useMemo,useState} from 'react';
 import {pickingRows,summaryCsv,detailCsv,summaryMarkdown,pickingXlsx} from '../../lib/picking.mjs';
 import {locationName} from '../../lib/master.mjs';
+import {ORDER_STATUSES,allowedNextStatuses,canTransitionStatus} from '../../lib/order-status.mjs';
 const yen=n=>`¥${n.toLocaleString('ja-JP')}`;
-const STATUS_OPTIONS=['受付済み','準備中','出荷済み'];
+const STATUS_OPTIONS=ORDER_STATUSES;
 const FILTER_LABEL={open:'未出荷すべて',all:'すべて','受付済み':'受付済み','準備中':'準備中','出荷済み':'出荷済み'};
 const MIME={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv;charset=utf-8',md:'text/markdown;charset=utf-8'};
 
@@ -32,6 +33,12 @@ export default function FactoryView({master,orders,saveOrders,renderExports,onLo
   finally{setBusy('')}
  }
  function setOrderStatus(id,next){
+  const current=orders.find(o=>o.id===id);
+  if(!current)return;
+  if(!canTransitionStatus(current.status,next)){
+   setMessage('状態は 受付済み → 準備中 → 出荷済み の順でのみ変更できます。');
+   return;
+  }
   if(!saveOrders(orders.map(o=>o.id===id?{...o,status:next}:o)))return;
   setMessage('対応状況を更新しました。');
  }
@@ -70,7 +77,7 @@ export default function FactoryView({master,orders,saveOrders,renderExports,onLo
     <p className="muted">{o.routeCode?`ルート ${o.routeCode} · `:''}{new Date(o.createdAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})} · {yen(o.total)}</p>
     <code>{o.traceId}</code>
     {renderExports&&renderExports(o)}
-    <label>対応状況<select value={o.status} onChange={e=>setOrderStatus(o.id,e.target.value)}>{STATUS_OPTIONS.map(s=><option key={s}>{s}</option>)}</select></label>
+    <label>対応状況<select value={o.status} onChange={e=>setOrderStatus(o.id,e.target.value)}>{allowedNextStatuses(o.status).map(s=><option key={s}>{s}</option>)}</select></label>
    </article>)}
    {!scopedOrders.length&&<p className="muted">該当する発注はありません。</p>}
    <div className="logoutRow"><button className="plain" onClick={onLogout}>ログアウト</button></div>

@@ -1,16 +1,16 @@
 # Yamada i link — sample ordering
 
-Japanese Next.js application with 5 fictional stores and 100 fictional products. Demo PIN: **1234**. Login is a demo selector, not secure authentication. Orders are saved only in this browser's localStorage; all demo users can access the mock HQ view. Do not enter personal or production data. No Supabase network calls are made.
+Japanese Next.js application with **150 fictional shops**, **100 fictional products**, and **4 fictional locations**. Demo PINs: store **1234**, factory **2345**, admin **3456**. Login is a demo selector, not secure authentication. Orders are saved only in this browser's localStorage; all demo users can access the mock HQ/factory view. Do not enter personal or production data. No Supabase network calls are made.
 
 ## Run
 
-Node 20.9+; `pnpm install --frozen-lockfile`, `pnpm dev`, then open http://localhost:3000. `pnpm test` runs order validation tests; `pnpm build` creates a production build; `pnpm start` serves it.
+Node **20.9+** (CI/dev commonly Node 22). `pnpm install --frozen-lockfile`, `pnpm dev`, then open http://localhost:3000. `pnpm test` runs unit tests (orders, exports, email mocks, RLS policy model, order RPC stub, status transitions); `pnpm build` creates a production build; `pnpm start` serves it.
 
 ## Sample workflow
 
-Choose a store and PIN 1234 → search/filter the paginated product list → quantities 0–99 → cart → confirmation → submit → history. The list shows 25 rows per page and can show only selected products. Selected quantities survive page/filter changes. Factory/HQ demo shows this browser's orders, aggregates unshipped quantities, and changes mock fulfillment status. Logging out clears the cart. Reload retains orders. No actual purchase, delivery, tax calculation, or cross-device sync.
+Choose a store and PIN 1234 → search/filter the paginated product list → quantities 0–99 → cart → confirmation → submit → history. The list shows 25 rows per page and can show only selected products. Selected quantities survive page/filter changes. Factory/HQ demo shows this browser's orders, aggregates unshipped quantities, and changes mock fulfillment status **forward-only** (受付済み → 準備中 → 出荷済み). Logging out clears the cart. Reload retains orders. No actual purchase, delivery, tax calculation, or cross-device sync.
 
-Orders can be downloaded from the receipt, history, or HQ view as Markdown, UTF-8 BOM CSV, and native XLSX. Files contain the store, JST timestamp, trace ID, lines, quantity, prices, total, and notes. CSV escapes quotes/newlines and neutralizes formula prefixes. XLSX includes numeric quantities and cached total formulas.
+Orders can be downloaded from the receipt, history, or HQ view as Markdown, UTF-8 BOM CSV, and native XLSX. Files contain the store, JST timestamp, trace ID, lines, quantity, prices, total, and notes. CSV escapes quotes/newlines and neutralizes formula prefixes. XLSX includes numeric quantities and cached total formulas. Factory can download a per-store order bundle ZIP.
 
 ## Automatic order email (optional; disabled until configured)
 
@@ -20,8 +20,12 @@ The sending endpoint bounds request size, validates products/quantities, calcula
 
 ## Supabase boundary
 
-Target reference (not linked or deployed): `ankykvukgihcehzmgowe`. Migration in `supabase/migrations` creates a separate `yil_sample` schema, authenticated membership-based SELECT policies, and no client writes. Seeds contain fictional data only. Neither remote schema nor existing auth was inspected or changed. Never expose service-role keys. Before integration: use a disposable local Supabase instance, test policies with two stores and HQ/factory accounts, then implement transactional order submission and price snapshots. Provision memberships administratively, use real Supabase Auth, and keep the sample schema out of API exposed schemas until tested. Do not apply these files to the remote project without explicit approval.
+Target reference (not linked or deployed): `ankykvukgihcehzmgowe`. Migration in `supabase/migrations` creates a separate `yil_sample` schema, authenticated membership-based SELECT policies, and no client writes. Seeds contain fictional data only. Neither remote schema nor existing auth was inspected or changed. Offline RLS adversarial tests live under `tests/rls-adversarial.test.mjs` (pure-JS model + SQL invariant scan). Optional live SQL checklist: `supabase/tests/`. Auth + atomic order RPC drafts stay under `supabase/drafts/` and `lib/order-rpc-stub.mjs` — **not applied**, not production-ready. Never expose service-role keys. Before integration: use a disposable local Supabase instance, test policies with two stores and HQ/factory accounts, then implement transactional order submission and price snapshots under Gate A. Provision memberships administratively, use real Supabase Auth, and keep the sample schema out of API exposed schemas until tested. Do not apply these files to the remote project without explicit approval.
+
+## Governance
+
+See `docs/MASTER-BLUEPRINT.md` (P01 draft). DOC-03 / PDC adoption may land via a separate PR (`governance/`). Handovers: `08_AI_HANDOVERS/` (+ `INDEX.md`).
 
 ## Traceability
 
-See `08_AI_HANDOVERS/G1-YIL-20261030-001.md`. Each demo order carries `G1-YIL-<UUID>`. Exact Genesis ONE conventions were not available in the referenced conversation; this is a provisional trace scheme, not claimed certification.
+See `08_AI_HANDOVERS/`. Each demo order carries `G1-YIL-<UUID>`. Exact Genesis ONE conventions for production certification remain human-gated; Trace-IDs in handovers use `TR-YYYYMMDD-HHMM-YIL-####` (JST) where recorded.
