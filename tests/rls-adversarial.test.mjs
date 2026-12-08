@@ -53,11 +53,36 @@ test('sqlGrantsClientWrites catches GRANT ALL and multi-privilege write grants',
   assert.equal(sqlGrantsClientWrites('grant select on all tables in schema yil_sample to authenticated;'), false);
   assert.equal(sqlGrantsClientWrites('grant usage on schema yil_sample to authenticated;'), false);
   assert.equal(sqlGrantsClientWrites('revoke all on schema yil_sample from public, anon;'), false);
+  assert.equal(sqlGrantsClientWrites('revoke grant option for insert on table yil_sample.orders from authenticated;'), false);
   assert.equal(sqlGrantsClientWrites('grant all on all tables in schema yil_sample to authenticated;'), true);
   assert.equal(sqlGrantsClientWrites('grant select, insert on table yil_sample.orders to authenticated;'), true);
   assert.equal(sqlGrantsClientWrites('GRANT UPDATE, DELETE ON yil_sample.orders TO authenticated;'), true);
   const polluted = migrationSql + '\ngrant all on all tables in schema yil_sample to authenticated;\n';
   assert.equal(migrationPolicyInvariants(polluted).find((r) => r.name === 'no_insert_grant').ok, false);
+});
+
+test('sqlGrantsClientWrites catches mid-line and ALTER DEFAULT PRIVILEGES write grants', () => {
+  assert.equal(
+    sqlGrantsClientWrites('begin; grant insert on table yil_sample.orders to authenticated; commit;'),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('alter default privileges in schema yil_sample grant all on tables to authenticated;'),
+    true,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('alter default privileges in schema yil_sample grant select on tables to authenticated;'),
+    false,
+  );
+  assert.equal(
+    sqlGrantsClientWrites('/* note */ alter default privileges for role postgres in schema yil_sample grant insert, update on tables to authenticated;'),
+    true,
+  );
+  const inlinePolluted = migrationSql.replace(
+    'grant select on all tables in schema yil_sample to authenticated;',
+    'grant select on all tables in schema yil_sample to authenticated; alter default privileges in schema yil_sample grant all on tables to authenticated;',
+  );
+  assert.equal(migrationPolicyInvariants(inlinePolluted).find((r) => r.name === 'no_insert_grant').ok, false);
 });
 
 test('anon cannot use schema; clients cannot mutate any table', () => {
